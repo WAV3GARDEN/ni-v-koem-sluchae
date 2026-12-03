@@ -54,12 +54,8 @@ button:disabled { cursor: default; opacity: .6; }
 #send-status { margin-bottom: 0; }
 .food-grid span { font-size: 1.45rem; }
 #effects { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
-.particle { position: absolute; left: var(--x); opacity: 0; animation: drift var(--speed) var(--delay) linear infinite; }
-.confetti .particle { top: -1rem; width: 6px; height: 6px; background: var(--color); }
-.tangerines .particle { top: -2rem; }
-.sparkles .particle { bottom: -2rem; animation-name: rise; }
+.particle { position: absolute; top: -2rem; left: var(--x); opacity: 0; animation: drift var(--speed) var(--delay) linear infinite; }
 @keyframes drift { from { transform: translateY(-2rem) rotate(0); opacity: 0; } 15%, 85% { opacity: .7; } to { transform: translateY(105vh) rotate(240deg); opacity: 0; } }
-@keyframes rise { from { transform: translateY(0); opacity: 0; } 20%, 80% { opacity: .75; } to { transform: translateY(-105vh); opacity: 0; } }
 @keyframes dance { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-4px); } }
 @media (max-width: 360px) {
   section { padding-inline: 16px; }
@@ -240,27 +236,20 @@ for (let hour = 10; hour <= 23; hour++) {
   }
 }
 
-function decorate(theme) {
-  effects.className = theme;
-  effects.replaceChildren();
-  if (!theme) return;
-  const colors = ['#ea99b6', '#a8cbdc', '#f7d675', '#c4aed9'];
-  const count = theme === 'confetti' ? 32 : 16;
-  for (let index = 0; index < count; index++) {
+function addTangerines() {
+  for (let index = 0; index < 16; index++) {
     const particle = document.createElement('span');
     particle.className = 'particle';
-    particle.textContent = { tangerines: '🍊', sparkles: '✨', confetti: '' }[theme];
+    particle.textContent = '🍊';
     particle.style.setProperty('--x', Math.random() * 99 + '%');
     particle.style.setProperty('--speed', (4 + Math.random() * 6) + 's');
     particle.style.setProperty('--delay', (-Math.random() * 8) + 's');
-    particle.style.setProperty('--color', colors[index % colors.length]);
     effects.append(particle);
   }
 }
 
-function showScreen(id, theme = '') {
+function showScreen(id) {
   for (const screen of screens) screen.hidden = screen.id !== id;
-  decorate(theme);
   byId(id).querySelector('h1, h2').focus();
 }
 
@@ -323,8 +312,8 @@ function resetNoButton() {
 window.addEventListener('resize', resetNoButton);
 mobileViewport?.addEventListener('resize', resetNoButton);
 
-yesButton.onclick = () => showScreen('reaction', 'confetti');
-byId('continue').onclick = () => showScreen('schedule', 'tangerines');
+yesButton.onclick = () => showScreen('reaction');
+byId('continue').onclick = () => showScreen('schedule');
 byId('date-form').addEventListener('submit', event => {
   event.preventDefault();
   if (!dateField.value || dateField.value === blockedDate || dateField.value < dateKey(today)) {
@@ -377,14 +366,14 @@ sendButton.onclick = async () => {
     });
     if (!response.ok) throw new Error('Form submission failed');
     byId('pickup-time').textContent = timeField.value === '18:00' ? 'шести' : timeField.value;
-    showScreen('letter', 'sparkles');
+    showScreen('letter');
   } catch {
     sendStatus.textContent = 'Не удалось отправить ответ. Попробуй ещё раз.';
     sendButton.disabled = false;
     for (const button of foodButtons) button.disabled = false;
   }
 };
-decorate('tangerines');
+addTangerines();
 </script>
 </body>
 </html>
