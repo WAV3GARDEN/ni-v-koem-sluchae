@@ -18,8 +18,8 @@ p { line-height: 1.5; color: #755562; }
 #letter .media { width: 124px; border-radius: 50%; }
 .letter-photo { position: relative; width: fit-content; margin: 0 auto 25px; }
 .letter-photo .media { margin: 0; }
-.letter-photo.celebrating .media { animation: celebrate-hop .56s ease-out, dance .8s .56s ease-in-out infinite alternate; }
-.celebration-orange { position: absolute; top: 50%; left: 50%; opacity: 0; pointer-events: none; animation: orange-burst .85s ease-out both; }
+.letter-photo.celebrating { animation: celebrate-hop .88s ease-in-out both; }
+.celebration-orange { position: absolute; top: 50%; left: 50%; opacity: 0; pointer-events: none; animation: orange-burst .88s ease-out both; }
 .pickup-line { display: block; margin-top: .55rem; font-size: .72em; line-height: 1.3; }
 #letter p:last-child { margin-bottom: 0; font-style: italic; }
 .symbol { display: block; font-size: 34px; margin-bottom: 16px; }
@@ -72,8 +72,15 @@ button:disabled { cursor: default; opacity: .6; }
 .particle { position: absolute; top: -2rem; left: var(--x); opacity: 0; animation: drift var(--speed) var(--delay) linear infinite; }
 @keyframes drift { from { transform: translateY(-2rem) rotate(0); opacity: 0; } 15%, 85% { opacity: .7; } to { transform: translateY(105vh) rotate(240deg); opacity: 0; } }
 @keyframes dance { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-4px); } }
-@keyframes celebrate-hop { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-18px) rotate(5deg); } }
-@keyframes orange-burst { 0% { transform: translate(-50%, -50%) scale(.5); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--burst-x), var(--burst-y)) rotate(36deg); opacity: 0; } }
+@keyframes celebrate-hop {
+  0%, 100% { transform: translateY(0); }
+  48% { transform: translateY(-13px); }
+}
+@keyframes orange-burst {
+  0% { transform: translate(-50%, -50%) scale(.65); opacity: 0; }
+  28% { opacity: .9; }
+  100% { transform: translate(calc(-50% + var(--burst-x)), calc(-50% + var(--burst-y))) rotate(28deg); opacity: 0; }
+}
 @media (max-width: 420px) {
   section { padding-inline: 16px; }
   .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -300,7 +307,7 @@ function celebrateReply() {
   setTimeout(() => {
     photo.classList.remove('celebrating');
     for (const orange of oranges) orange.remove();
-  }, 900);
+  }, 950);
 }
 
 let nextDodgeAt = 0;
