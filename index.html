@@ -96,7 +96,7 @@ button:disabled { cursor: default; opacity: .6; }
 </section>
 <section id="schedule" hidden>
 <span class="symbol" aria-hidden="true">🗓️🐾</span>
-<h2 tabindex="-1">Так… когда ты свободна?</h2>
+<h2 tabindex="-1">Так... а когда ты свободна?</h2>
 <form id="date-form">
 <label for="date">Выбери день ✨</label>
 <button id="date" type="button" aria-expanded="false" aria-controls="calendar">Выбери дату…</button>
@@ -115,8 +115,7 @@ button:disabled { cursor: default; opacity: .6; }
 <select id="time" name="time" required><option value="" selected disabled>Выбери время…</option></select>
 </div>
 <div class="actions">
-  <button type="button" class="quiet-button" id="back-reaction">Назад</button>
-  <button type="submit">Назначить свидание ✨</button>
+  <button type="submit">Согласовано 🫡</button>
 </div>
 </form>
 </section>
@@ -336,7 +335,6 @@ mobileViewport?.addEventListener('resize', resetNoButton);
 
 yesButton.onclick = () => showScreen('reaction');
 byId('continue').onclick = () => showScreen('schedule');
-byId('back-reaction').onclick = () => showScreen('reaction');
 const backSchedule = byId('back-schedule');
 backSchedule.onclick = () => {
   sendStatus.textContent = '';
