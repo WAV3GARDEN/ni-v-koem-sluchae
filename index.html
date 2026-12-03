@@ -115,19 +115,19 @@ button:disabled { cursor: default; opacity: .6; }
 <select id="time" name="time" required><option value="" selected disabled>Выбери время…</option></select>
 </div>
 <div class="actions">
-  <button type="submit">Согласовано 🫡</button>
+  <button type="submit">Согласовано 🐶</button>
 </div>
 </form>
 </section>
 <section id="plans" hidden>
-<h2 tabindex="-1">Какой у тебя вайбик? ✨</h2>
+<h2 tabindex="-1">Какой у тебя вайбик?</h2>
 <div class="plan-grid">
 <button type="button"><span aria-hidden="true">🚶‍♀️</span>Погулять</button>
 <button type="button"><span aria-hidden="true">🍽️</span>Покушать</button>
 <button type="button"><span aria-hidden="true">🕹️</span>Игровые автоматы</button>
 <button type="button"><span aria-hidden="true">⛸️</span>Каток</button>
 <button type="button"><span aria-hidden="true">🎬</span>Кино</button>
-<button type="button"><span aria-hidden="true">🎁</span>На моё усмотрение</button>
+<button type="button" id="surprise-plan"><span aria-hidden="true">🎁</span>На моё усмотрение</button>
 </div>
 <dl class="plan-details">
   <div><dt>Когда</dt><dd id="review-when"></dd></div>
@@ -362,17 +362,30 @@ const formEndpoint = 'https://formspree.io/f/xkjbwndn';
 const planButtons = document.querySelectorAll('.plan-grid button');
 const sendButton = byId('send-answer');
 const sendStatus = byId('send-status');
+const surprisePlan = byId('surprise-plan');
+const selectedPlans = new Set();
 let selectedPlan = '';
 
 planButtons.forEach(button => {
   button.setAttribute('aria-pressed', 'false');
   button.onclick = () => {
-    selectedPlan = button.lastChild.textContent.trim();
-    byId('review-plan').textContent = selectedPlan;
-    for (const option of planButtons) {
-      option.setAttribute('aria-pressed', String(option === button));
+    if (selectedPlans.has(button)) {
+      selectedPlans.delete(button);
+    } else {
+      if (button === surprisePlan || selectedPlans.has(surprisePlan)) selectedPlans.clear();
+      if (selectedPlans.size >= 2) {
+        sendStatus.textContent = 'Можно выбрать до двух вариантов. Чтобы выбрать другой, сначала сними один из выбранных.';
+        return;
+      }
+      selectedPlans.add(button);
     }
-    sendButton.disabled = false;
+
+    selectedPlan = Array.from(selectedPlans, option => option.lastChild.textContent.trim()).join(' и ');
+    byId('review-plan').textContent = selectedPlan || 'Ещё не выбран';
+    for (const option of planButtons) {
+      option.setAttribute('aria-pressed', String(selectedPlans.has(option)));
+    }
+    sendButton.disabled = !selectedPlan;
     sendStatus.textContent = '';
   };
 });
