@@ -34,6 +34,17 @@ input, select { width: 100%; min-width: 0; min-height: 44px; margin-bottom: 14px
 select { appearance: none; padding-right: 35px; }
 .select-wrap { position: relative; }
 .select-wrap::after { content: '⌄'; position: absolute; right: 15px; top: 8px; pointer-events: none; }
+#date { display: block; width: 100%; margin-bottom: 14px; text-align: left; background: #fff; border: 1px solid #e8dbe2; }
+#calendar { border: 1px solid #e8dbe2; border-radius: 16px; padding: 8px; margin: -6px 0 14px; }
+.calendar-header { display: flex; justify-content: space-between; align-items: center; gap: 4px; text-align: center; }
+.calendar-header button, .calendar-grid button { width: auto; margin: 0; padding: 0; background: #f5f0f8; border-radius: 9px; }
+.calendar-header button { min-width: 40px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 6px; text-align: center; }
+.calendar-grid button { min-height: 44px; }
+.calendar-grid button:hover, .calendar-grid button[aria-pressed="true"] { background: #f5aac1; }
+.calendar-grid button[aria-disabled="true"] { background: #eee8ec; color: #705866; text-decoration: line-through; }
+.calendar-grid small { padding: 4px 0; }
+#date-note { margin: 8px 0 0; font-size: .9rem; }
 form button { display: block; width: 100%; margin-top: 6px; }
 .food-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 22px; }
 .food-grid button { display: grid; justify-items: center; gap: 5px; padding: 10px 4px; background: #f5f0f8; border-radius: 18px; font-size: .9rem; min-height: 76px; }
@@ -81,7 +92,17 @@ button:disabled { cursor: default; opacity: .6; }
 <h2 tabindex="-1">Так… когда ты свободна?</h2>
 <form id="date-form">
 <label for="date">Выбери день ✨</label>
-<input id="date" name="date" type="date" required>
+<button id="date" type="button" aria-expanded="false" aria-controls="calendar">Выбери дату…</button>
+<input id="selected-date" name="date" type="hidden">
+<div id="calendar" hidden>
+  <div class="calendar-header">
+    <button id="prev-month" type="button" aria-label="Предыдущий месяц">‹</button>
+    <strong id="calendar-month" aria-live="polite"></strong>
+    <button id="next-month" type="button" aria-label="Следующий месяц">›</button>
+  </div>
+  <div id="calendar-days" class="calendar-grid"></div>
+  <p id="date-note" role="status" hidden></p>
+</div>
 <label for="time">Во сколько? ⏰</label>
 <div class="select-wrap">
 <select id="time" name="time" required><option value="" selected disabled>Выбери время…</option></select>
@@ -114,10 +135,96 @@ const screens = document.querySelectorAll('main section');
 const noButton = byId('no');
 const yesButton = byId('yes');
 const effects = byId('effects');
-const dateField = byId('date');
+const dateField = byId('selected-date');
+const dateButton = byId('date');
+const calendar = byId('calendar');
+const calendarDays = byId('calendar-days');
+const dateNote = byId('date-note');
+const blockedDate = '2026-12-05';
+const blockedNote = 'К сожалению, в этот день я иду на ДР арахиса Владислава ;(';
 const timeField = byId('time');
 const today = new Date();
-dateField.min = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const firstMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+let shownMonth = firstMonth;
+const monthFormat = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' });
+const dayFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function dateKey(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return date.getFullYear() + '-' + month + '-' + day;
+}
+
+function showDateNote(message) {
+  dateNote.textContent = message;
+  dateNote.hidden = !message;
+}
+
+function renderCalendar() {
+  const year = shownMonth.getFullYear();
+  const month = shownMonth.getMonth();
+  byId('calendar-month').textContent = monthFormat.format(shownMonth);
+  byId('prev-month').disabled = shownMonth <= firstMonth;
+  calendarDays.replaceChildren();
+  showDateNote('');
+  for (const weekday of ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс']) {
+    const label = document.createElement('small');
+    label.textContent = weekday;
+    calendarDays.append(label);
+  }
+  const offset = (shownMonth.getDay() + 6) % 7;
+  for (let index = 0; index < offset; index++) calendarDays.append(document.createElement('span'));
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  for (let day = 1; day <= lastDay; day++) {
+    const date = new Date(year, month, day);
+    const value = dateKey(date);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = day;
+    button.setAttribute('aria-label', dayFormat.format(date));
+    if (value === blockedDate) {
+      button.setAttribute('aria-disabled', 'true');
+      button.setAttribute('aria-describedby', 'date-note');
+      button.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') showDateNote(blockedNote);
+      });
+      button.onfocus = () => showDateNote(blockedNote);
+      button.onclick = () => showDateNote(blockedNote);
+    } else {
+      button.disabled = value < dateKey(today);
+      button.setAttribute('aria-pressed', String(value === dateField.value));
+      button.onclick = () => {
+        dateField.value = value;
+        dateButton.textContent = dayFormat.format(date);
+        dateButton.removeAttribute('aria-invalid');
+        setCalendarOpen(false);
+        dateButton.focus();
+      };
+    }
+    calendarDays.append(button);
+  }
+}
+
+function setCalendarOpen(open) {
+  calendar.hidden = !open;
+  dateButton.setAttribute('aria-expanded', String(open));
+  if (open) renderCalendar();
+}
+
+dateButton.onclick = () => setCalendarOpen(calendar.hidden);
+byId('prev-month').onclick = () => {
+  shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1);
+  renderCalendar();
+};
+byId('next-month').onclick = () => {
+  shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1);
+  renderCalendar();
+};
+calendar.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  setCalendarOpen(false);
+  dateButton.focus();
+});
 
 for (let hour = 10; hour <= 23; hour++) {
   for (const minute of ['00', '30']) {
@@ -213,6 +320,13 @@ yesButton.onclick = () => showScreen('reaction', 'confetti');
 byId('continue').onclick = () => showScreen('schedule', 'tangerines');
 byId('date-form').addEventListener('submit', event => {
   event.preventDefault();
+  if (!dateField.value || dateField.value === blockedDate || dateField.value < dateKey(today)) {
+    dateButton.setAttribute('aria-invalid', 'true');
+    setCalendarOpen(true);
+    showDateNote(dateField.value === blockedDate ? blockedNote : 'Выбери доступную дату.');
+    dateButton.focus();
+    return;
+  }
   showScreen('food');
 });
 const formEndpoint = 'https://formspree.io/f/xkjbwndn';
