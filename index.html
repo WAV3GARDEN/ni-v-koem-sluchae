@@ -45,20 +45,20 @@ select { appearance: none; padding-right: 35px; }
 .calendar-grid small { padding: 4px 0; }
 #date-note { margin: 8px 0 0; font-size: .9rem; }
 form button { display: block; width: 100%; margin-top: 6px; }
-.food-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 22px; }
-.food-grid button { display: grid; justify-items: center; gap: 5px; padding: 10px 4px; background: #f5f0f8; border-radius: 18px; font-size: .9rem; min-height: 76px; }
-.food-grid button[aria-pressed="true"], .food-grid button:hover { background: #e9dcf5; }
+.plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 22px; }
+.plan-grid button { display: grid; justify-items: center; gap: 5px; padding: 10px 4px; background: #f5f0f8; border-radius: 18px; font-size: .9rem; min-height: 76px; }
+.plan-grid button[aria-pressed="true"], .plan-grid button:hover { background: #e9dcf5; }
 #send-answer { margin-top: 20px; }
 button:disabled { cursor: default; opacity: .6; }
 #send-status { margin-bottom: 0; }
-.food-grid span { font-size: 1.45rem; }
+.plan-grid span { font-size: 1.45rem; }
 #effects { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .particle { position: absolute; top: -2rem; left: var(--x); opacity: 0; animation: drift var(--speed) var(--delay) linear infinite; }
 @keyframes drift { from { transform: translateY(-2rem) rotate(0); opacity: 0; } 15%, 85% { opacity: .7; } to { transform: translateY(105vh) rotate(240deg); opacity: 0; } }
 @keyframes dance { from { transform: rotate(-4deg); } to { transform: rotate(4deg) translateY(-4px); } }
 @media (max-width: 360px) {
   section { padding-inline: 16px; }
-  .food-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -105,15 +105,15 @@ button:disabled { cursor: default; opacity: .6; }
 <button type="submit">Назначить свидание ✨</button>
 </form>
 </section>
-<section id="food" hidden>
-<h2 tabindex="-1">Чего хочется? 🍜✨</h2>
-<div class="food-grid">
-<button type="button"><span aria-hidden="true">🍕</span>Пицца</button>
-<button type="button"><span aria-hidden="true">🍣</span>Суши</button>
-<button type="button"><span aria-hidden="true">🍔</span>Бургеры</button>
-<button type="button"><span aria-hidden="true">🍝</span>Паста</button>
-<button type="button"><span aria-hidden="true">🌮</span>Тако</button>
-<button type="button"><span aria-hidden="true">🍜</span>Рамен</button>
+<section id="plans" hidden>
+<h2 tabindex="-1">Какой у тебя вайбик? ✨</h2>
+<div class="plan-grid">
+<button type="button"><span aria-hidden="true">🚶‍♀️</span>Погулять</button>
+<button type="button"><span aria-hidden="true">🍽️</span>Покушать</button>
+<button type="button"><span aria-hidden="true">🕹️</span>Игровые автоматы</button>
+<button type="button"><span aria-hidden="true">⛸️</span>Каток</button>
+<button type="button"><span aria-hidden="true">🎬</span>Кино</button>
+<button type="button"><span aria-hidden="true">🎁</span>На моё усмотрение</button>
 </div>
 <button type="button" id="send-answer" disabled>Отправить ответ</button>
 <p id="send-status" role="status"></p>
@@ -322,19 +322,19 @@ byId('date-form').addEventListener('submit', event => {
     dateButton.focus();
     return;
   }
-  showScreen('food');
+  showScreen('plans');
 });
 const formEndpoint = 'https://formspree.io/f/xkjbwndn';
-const foodButtons = document.querySelectorAll('.food-grid button');
+const planButtons = document.querySelectorAll('.plan-grid button');
 const sendButton = byId('send-answer');
 const sendStatus = byId('send-status');
-let selectedFood = '';
+let selectedPlan = '';
 
-foodButtons.forEach(button => {
+planButtons.forEach(button => {
   button.setAttribute('aria-pressed', 'false');
   button.onclick = () => {
-    selectedFood = button.lastChild.textContent.trim();
-    for (const option of foodButtons) {
+    selectedPlan = button.lastChild.textContent.trim();
+    for (const option of planButtons) {
       option.setAttribute('aria-pressed', String(option === button));
     }
     sendButton.disabled = false;
@@ -343,14 +343,14 @@ foodButtons.forEach(button => {
 });
 
 sendButton.onclick = async () => {
-  if (!selectedFood || sendButton.disabled) return;
+  if (!selectedPlan || sendButton.disabled) return;
   if (!formEndpoint) {
     sendStatus.textContent = 'Отправка пока не подключена.';
     return;
   }
 
   sendButton.disabled = true;
-  for (const button of foodButtons) button.disabled = true;
+  for (const button of planButtons) button.disabled = true;
   sendStatus.textContent = 'Отправляю…';
   try {
     const response = await fetch(formEndpoint, {
@@ -360,7 +360,7 @@ sendButton.onclick = async () => {
         'Ответ': 'Да',
         'Дата': dateField.value,
         'Время': timeField.value,
-        'Блюдо': selectedFood
+        'План': selectedPlan
       })
     });
     if (!response.ok) throw new Error('Form submission failed');
@@ -369,7 +369,7 @@ sendButton.onclick = async () => {
   } catch {
     sendStatus.textContent = 'Не удалось отправить ответ. Попробуй ещё раз.';
     sendButton.disabled = false;
-    for (const button of foodButtons) button.disabled = false;
+    for (const button of planButtons) button.disabled = false;
   }
 };
 addTangerines();
